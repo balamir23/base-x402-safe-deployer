@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract X402SafeDeployer {
+    address public owner;
+
+    event Received(address indexed sender, uint256 amount);
+    event Withdrawn(address indexed to, uint256 amount);
+    event Interaction(address indexed user, string action);
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not owner");
+        _;
+    }
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    // Contract'a ETH gönderildiğinde event basar
+    receive() external payable {
+        emit Received(msg.sender, msg.value);
+    }
+
+    // Manuel interaction (activity kasmak için)
+    function interact(string calldata action) external {
+        emit Interaction(msg.sender, action);
+    }
+
+    // Owner ETH çekebilir
+    function withdraw(uint256 amount) external onlyOwner {
+        require(address(this).balance >= amount, "Insufficient balance");
+        payable(owner).transfer(amount);
+        emit Withdrawn(owner, amount);
+    }
+
+    // Owner değiştir
+    function transferOwnership(address newOwner) external onlyOwner {
+        require(newOwner != address(0), "Zero address");
+        owner = newOwner;
+    }
+
+    // Bakiye görüntüleme
+    function getBalance() external view returns (uint256) {
+        return address(this).balance;
+    }
+}
